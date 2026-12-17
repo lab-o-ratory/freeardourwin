@@ -121,35 +121,22 @@ jobs:
           export CCACHE_COMPILERCHECK=content
           export CCACHE_MAXSIZE=4G
 
-          # Expose native ccache.exe masquerade links on PATH so Windows Python/Waf
-          # invokes ccache directly without shell-wrapper overhead.
-          CCACHE_BIN="$WS_UNIX/.ccache-bin"
-          rm -rf "$CCACHE_BIN"
-          mkdir -p "$CCACHE_BIN"
-          for tool in gcc g++ clang clang++; do
-            if [ -x "/ucrt64/bin/${tool}.exe" ]; then
-              ln /ucrt64/bin/ccache.exe "$CCACHE_BIN/${tool}.exe" 2>/dev/null \
-                || cp /ucrt64/bin/ccache.exe "$CCACHE_BIN/${tool}.exe"
-            fi
-          done
-          export PATH="$CCACHE_BIN:$PATH"
-
           if [ "$TOOLCHAIN" = "clang" ]; then
             C_COMPILER="clang"
             CXX_COMPILER="clang++"
-            export CC="clang"
-            export CXX="clang++"
+            export CC="ccache clang"
+            export CXX="ccache clang++"
             export AS="$(cygpath -am /ucrt64/bin/clang.exe)"
           else
             C_COMPILER="gcc"
             CXX_COMPILER="g++"
-            export CC="gcc"
-            export CXX="g++"
+            export CC="ccache gcc"
+            export CXX="ccache g++"
           fi
 
           cd "$WS_UNIX/$ARDOUR_SOURCE_DIR"
 
-          python3 ./waf configure \
+          if ! python3 ./waf configure \
             --prefix="$STAGE_WIN" \
             --configdir=share \
             --dist-target=mingw \
@@ -160,7 +147,11 @@ jobs:
             --no-dr-mingw \
             --optimize \
             --cxx17 \
-            --ptformat
+            --ptformat; then
+            echo "=== build/config.log ==="
+            tail -n 120 build/config.log || true
+            exit 1
+          fi
 
           python3 ./waf --jobs="$(nproc)"
           python3 ./waf i18n || true
