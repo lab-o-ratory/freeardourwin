@@ -174,8 +174,9 @@ fi
 
 # Verify Ardour.exe has no unresolved DLL dependencies (other than optional system JACK)
 echo "Verifying Ardour.exe DLL dependencies..."
+LDD_BIN="$(command -v ldd)"
 missing_dlls="$(
-  PATH="$DESTDIR/bin:/c/Windows/System32:/c/Windows" ldd "$DESTDIR/bin/Ardour.exe" 2>&1 \
+  PATH="$DESTDIR/bin:/c/Windows/System32:/c/Windows" "$LDD_BIN" "$DESTDIR/bin/Ardour.exe" 2>&1 \
     | grep -i 'not found' \
     | grep -iv 'libjack' \
     || true
