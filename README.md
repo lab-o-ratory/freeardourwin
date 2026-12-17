@@ -1,6 +1,6 @@
 # Ardour for Windows
 
-This repository builds the official [Ardour](https://ardour.org/) source release on a Blacksmith 2-vCPU Windows runner with the MSYS2 UCRT64 MinGW-w64 toolchain.
+This repository builds the official [Ardour](https://ardour.org/) source release on a Blacksmith 8-vCPU Windows runner with the MSYS2 UCRT64 MinGW-w64 toolchain.
 
 The workflow clones the release tag from the [official Ardour GitHub repository](https://github.com/Ardour/ardour), builds Ardour with the JACK, PortAudio (including ASIO and WASAPI), and Dummy audio backends, bundles its required MinGW-w64/UCRT64 runtime DLLs, and publishes both the standalone Windows bundle and a 64-bit Inno Setup installer. The installer installs Ardour to `Program Files\Ardour<major>`, registers the `.ardour` session file association (optional, enabled by default), and creates Start Menu (and optional Desktop) shortcuts.
 
