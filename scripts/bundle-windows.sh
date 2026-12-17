@@ -37,30 +37,31 @@ copy_if_exists() {
   fi
 }
 
-# Core Ardour shared libraries (mirrors tools/x-win/package.sh)
+# Core Ardour shared libraries (match both unversioned *.dll and versioned *-*.dll)
 copy_if_exists "$DESTDIR/bin/" \
-  "$SRC_DIR"/build/libs/gtkmm2ext/gtkmm2ext-*.dll \
-  "$SRC_DIR"/build/libs/midi++2/midipp-*.dll \
-  "$SRC_DIR"/build/libs/evoral/evoral-*.dll \
-  "$SRC_DIR"/build/libs/ardour/ardour-*.dll \
-  "$SRC_DIR"/build/libs/temporal/temporal-*.dll \
-  "$SRC_DIR"/build/libs/aaf/aaf-*.dll \
-  "$SRC_DIR"/build/libs/canvas/canvas-*.dll \
-  "$SRC_DIR"/build/libs/widgets/widgets-*.dll \
-  "$SRC_DIR"/build/libs/waveview/waveview-*.dll \
-  "$SRC_DIR"/build/libs/pbd/pbd-*.dll \
-  "$SRC_DIR"/build/libs/tk/ztk/ztk-*.dll \
-  "$SRC_DIR"/build/libs/tk/ydk/ydk-*.dll \
-  "$SRC_DIR"/build/libs/tk/ytk/ytk-*.dll \
-  "$SRC_DIR"/build/libs/tk/ytkmm/ytkmm-*.dll \
-  "$SRC_DIR"/build/libs/tk/ydkmm/ydkmm-*.dll \
-  "$SRC_DIR"/build/libs/tk/ztkmm/ztkmm-*.dll \
-  "$SRC_DIR"/build/libs/tk/ydk-pixbuf/ydk-pixbuf-*.dll \
+  "$SRC_DIR"/build/libs/gtkmm2ext/gtkmm2ext*.dll \
+  "$SRC_DIR"/build/libs/midi++2/midipp*.dll \
+  "$SRC_DIR"/build/libs/evoral/evoral*.dll \
+  "$SRC_DIR"/build/libs/ardour/ardour*.dll \
+  "$SRC_DIR"/build/libs/temporal/temporal*.dll \
+  "$SRC_DIR"/build/libs/aaf/aaf*.dll \
+  "$SRC_DIR"/build/libs/canvas/canvas*.dll \
+  "$SRC_DIR"/build/libs/widgets/widgets*.dll \
+  "$SRC_DIR"/build/libs/waveview/waveview*.dll \
+  "$SRC_DIR"/build/libs/pbd/pbd*.dll \
+  "$SRC_DIR"/build/libs/tk/ztk/ztk*.dll \
+  "$SRC_DIR"/build/libs/tk/ydk/ydk*.dll \
+  "$SRC_DIR"/build/libs/tk/ytk/ytk*.dll \
+  "$SRC_DIR"/build/libs/tk/ytkmm/ytkmm*.dll \
+  "$SRC_DIR"/build/libs/tk/ydkmm/ydkmm*.dll \
+  "$SRC_DIR"/build/libs/tk/ztkmm/ztkmm*.dll \
+  "$SRC_DIR"/build/libs/tk/ydk-pixbuf/ydk-pixbuf*.dll \
+  "$SRC_DIR"/build/libs/tk/suil/suil.dll \
   "$SRC_DIR"/build/libs/tk/suil/suil-*.dll \
   "$SRC_DIR"/build/libs/ctrl-interface/midi_surface/ardour*.dll \
   "$SRC_DIR"/build/libs/ctrl-interface/control_protocol/ardour*.dll \
-  "$SRC_DIR"/build/libs/ptformat/ptformat-*.dll \
-  "$SRC_DIR"/build/libs/audiographer/audiographer-*.dll
+  "$SRC_DIR"/build/libs/ptformat/ptformat*.dll \
+  "$SRC_DIR"/build/libs/audiographer/audiographer*.dll
 
 # Helper executables and main Ardour binary
 copy_if_exists "$DESTDIR/bin/" \
@@ -169,6 +170,20 @@ done
 # Ensure libwinpthread-1.dll is always bundled
 if [ -f /ucrt64/bin/libwinpthread-1.dll ] && [ ! -f "$DESTDIR/bin/libwinpthread-1.dll" ]; then
   cp -a /ucrt64/bin/libwinpthread-1.dll "$DESTDIR/bin/"
+fi
+
+# Verify Ardour.exe has no unresolved DLL dependencies (other than optional system JACK)
+echo "Verifying Ardour.exe DLL dependencies..."
+missing_dlls="$(
+  PATH="$DESTDIR/bin:/c/Windows/System32:/c/Windows" ldd "$DESTDIR/bin/Ardour.exe" 2>&1 \
+    | grep -i 'not found' \
+    | grep -iv 'libjack' \
+    || true
+)"
+if [ -n "$missing_dlls" ]; then
+  echo "ERROR: Unresolved DLL dependencies for Ardour.exe:" >&2
+  echo "$missing_dlls" >&2
+  exit 1
 fi
 
 echo "Bundled Ardour size: $(du -sh "$DESTDIR" | cut -f1)"
