@@ -121,18 +121,31 @@ jobs:
           export CCACHE_COMPILERCHECK=content
           export CCACHE_MAXSIZE=4G
 
+          # Put native ccache.exe masquerade links first on PATH and leave CC/CXX
+          # unset so Waf resolves the full .exe paths via PATH on Windows.
+          CCACHE_BIN="$WS_UNIX/.ccache-bin"
+          rm -rf "$CCACHE_BIN"
+          mkdir -p "$CCACHE_BIN"
+          for tool in gcc g++ clang clang++; do
+            if [ -x "/ucrt64/bin/${tool}.exe" ]; then
+              ln /ucrt64/bin/ccache.exe "$CCACHE_BIN/${tool}.exe" 2>/dev/null \
+                || cp /ucrt64/bin/ccache.exe "$CCACHE_BIN/${tool}.exe"
+            fi
+          done
+          export PATH="$CCACHE_BIN:$PATH"
+          unset CC CXX
+
           if [ "$TOOLCHAIN" = "clang" ]; then
             C_COMPILER="clang"
             CXX_COMPILER="clang++"
-            export CC="ccache clang"
-            export CXX="ccache clang++"
             export AS="$(cygpath -am /ucrt64/bin/clang.exe)"
           else
             C_COMPILER="gcc"
             CXX_COMPILER="g++"
-            export CC="ccache gcc"
-            export CXX="ccache g++"
           fi
+
+          which "$C_COMPILER" "$CXX_COMPILER"
+          "$C_COMPILER" --version
 
           cd "$WS_UNIX/$ARDOUR_SOURCE_DIR"
 
